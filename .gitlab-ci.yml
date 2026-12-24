@@ -1,9 +1,9 @@
 # ─────────────────────────────────────────────────────────────────
 # GitLab Pages — Jacob Joseph · Portfolio
-# Builds Tailwind CSS then deploys the static site.
+# Deploys the static site. There is no build step.
 # ─────────────────────────────────────────────────────────────────
 
-image: node:20-alpine
+image: alpine:3
 
 stages:
   - deploy
@@ -11,10 +11,6 @@ stages:
 pages:
   stage: deploy
   script:
-    - echo "// installing dependencies…"
-    - npm ci
-    - echo "// building Tailwind CSS…"
-    - npm run build:css
     - echo "// publishing portfolio to GitLab Pages…"
     - mkdir -p public
     - cp -r index.html style.css assets public/

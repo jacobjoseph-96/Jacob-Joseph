@@ -35,3 +35,8 @@ yarn-error.log*
 # Browser-automation scratch (screenshots, page snapshots, console logs)
 .playwright-mcp/
 op-*.png
+
+# Local builds and caches
+build/
+__pycache__/
+.pytest_cache/

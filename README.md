@@ -1,207 +1,40 @@
-# Jacob Joseph — Portfolio
+# Jacob Joseph, portfolio
 
-Personal portfolio site for Jacob Joseph, C++ Software Engineer.
-Static HTML + Tailwind CSS, no framework, no build server.
+Static site: plain HTML, CSS and JavaScript modules. No framework, no build step, no requests to other servers.
 
-One Piece themed: light is an aged sea chart, dark is the Grand Line at night.
+| File | What |
+|---|---|
+| `index.html` | The page, with the English text |
+| `assets/i18n/de.json` | German text, matched by `data-i18n` keys |
+| `style.css` | All styles, circuit-board green, robot yellow, black and white. The palette is in the `:root` block at the top |
+| `src/vision/` | Python: finds olives by colour and shape in a stereo pair and measures the distance |
+| `src/arm/` | C++20: kinematics, motion limits, picking sequence and pulses for five servos |
+| `src/arm/firmware/` | Arduino sketch that passes the pulses to a PCA9685 servo board |
+| `src/pick.py` | The small program that runs both together |
+| `assets/arm/` | The controller as WebAssembly, and the recorded result of the Python program |
+| `assets/js/arm.js` | Draws the arm (canvas), the angles come from the C++ controller |
+| `assets/js/main.js` | Language, motion switch, scroll scenes, project panels, films |
+| `assets/portrait.webp` | Portrait with a transparent background. Replace this file to change the photo |
 
-## Features
+Run it locally: `python -m http.server 8080`, then open http://localhost:8080. `?lang=de` opens the page in German.
 
-- Light / dark theme with a smooth cross-fade powered by the View Transitions API (with a per-property transition fallback for older browsers). Light is the default; dark is opt-in and sticky.
-- Bilingual content (EN / DE), including the themed section labels.
-- Responsive single-page layout: sidebar nav on desktop, top bar + drawer on mobile.
-- Scroll-spy navigation, scroll-reveal animations, and a marquee ticker strip.
-- A Log Pose corner indicator whose needle points at the section you're reading.
-- The hero photo sits in a WANTED bounty poster; the contribution graph is embedded as a live sea chart (see Grand Line banner below).
-- Theme tokens centralized as CSS variables in `input.css` — one source of truth for both modes.
-- A ship's song on a Tone Dial, with the page's ambient motion reacting to it (see below).
-
-## Stack
-
-- HTML (static)
-- Tailwind CSS 3.4
-- Vanilla JS (`assets/js/main.js`)
-
-## Project layout
+## The olive picker
 
 ```
-index.html              # Page markup
-input.css               # Tailwind source + theme tokens + component CSS
-style.css               # Compiled Tailwind output (do not edit by hand)
-tailwind.config.js      # Tailwind config
-assets/
-  js/main.js            # Theme toggle, nav, scroll-spy, i18n, reveal, song, motion
-  Jacob-Joseph.webp     # Hero photo (900px WebP, 114 KB)
-  Ja-Cob.webm           # The ship's song — Opus, served first (see below)
-  Ja-Cob.mp3            # Same song, MP3 fallback
-  ...
+pip install -r src/vision/requirements.txt
+cmake -S src/arm -B src/arm/build
+cmake --build src/arm/build --config Release
+python src/pick.py
 ```
 
-## Development
+`pick.py` renders a stereo pair, finds the olives, sends their positions to the C++ program and prints what was picked.
+With `--left`, `--right` and `--camera` it uses your own rectified pictures. With `--port COM3` it also sends the
+servo pulses to an Arduino (needs `pyserial`).
 
-Install dependencies:
+* Tests: `ctest --test-dir src/arm/build -C Release` and `python -m pytest` in `src/vision`.
+* Website files: `src/arm/build.ps1` builds the WebAssembly, `python src/pick.py --record assets/arm` writes the pictures and results.
+* Limits: the pictures are simulated, and neither the servo output nor the Arduino sketch has run on a real robot yet.
 
-```
-npm install
-```
+This is a demo written for this site. It is inspired by my Bachelor thesis and is not the thesis code.
 
-Watch and rebuild CSS on change:
-
-```
-npm run dev
-```
-
-One-off production build (minified):
-
-```
-npm run build
-```
-
-Then open `index.html` in a browser (or serve the directory with any static server).
-
-## Theming
-
-Theme variables live at the top of [input.css](input.css) under `html.dark` and `html.light`.
-Add or change a token in both blocks; every component reads from `var(--token)` so no
-class-level overrides are needed. Re-run `npm run build` after editing.
-
-The palette is the One Piece skin, ported from the `onepiece-dark` / `onepiece-light` token
-sets in [github.com/jacobjoseph-96](https://github.com/jacobjoseph-96) → `src/theme.mjs`, so
-this site and the GitHub profile render the same world:
-
-| | light — aged sea chart | dark — Grand Line at night |
-|---|---|---|
-| page | `#f3e4c3` parchment | `#07161f` deep water |
-| accent | `#c1121f` poster crimson | `#2a9d8f` sea teal |
-| gold | `#b8860b` | `#ffb703` |
-
-The accent role flips between modes on purpose: teal is the sea, crimson is the ink on a
-wanted poster.
-
-Two things are worth knowing before editing this file:
-
-- The markup was authored against Tailwind's `slate-*` and `blue-*` scales. Rather than
-  rewrite hundreds of class attributes, both scales are re-pointed at theme tokens by a
-  class map further down `input.css`. Change the token, not the markup.
-- Tailwind emits its `hover:` / `group-hover:` variants *after* the plain CSS in this file,
-  so an equal-specificity override loses on source order. Those rules carry an `html` prefix
-  to win on specificity instead — keep it when adding new hover overrides.
-
-The theme toggle in [assets/js/main.js](assets/js/main.js) wraps the class swap in
-`document.startViewTransition(...)` so the page cross-fades smoothly between modes.
-
-## Grand Line banner
-
-The contribution graph in the Profile section is generated by
-[github.com/jacobjoseph-96](https://github.com/jacobjoseph-96) from real GitHub contribution
-data, rebuilt daily by that repo's workflow (cron 03:17 UTC) and force-pushed to its `output`
-branch. This page hotlinks that branch, so it picks up a fresh chart every day with no
-redeploy here.
-
-There are two variants, `grandline-light.svg` and `grandline-dark.svg`. A
-`<picture media="(prefers-color-scheme: …)">` would desync from the toggle button, because
-this site's theme is class-toggled rather than OS-driven — `setTheme()` in
-[assets/js/main.js](assets/js/main.js) swaps the `src` instead, which also means only the
-variant actually on screen is ever fetched.
-
-## Ship's song — the Tone Dial
-
-A Tone Dial is the shell that stores a recording in One Piece, so that is what the music
-control looks like: it docks with the Log Pose inside `#instruments`, bottom right, rather
-than claiming a second corner. `assets/Ja-Cob.mp3` (2:44, loops) plays through it.
-
-**Autoplay, honestly.** "Starts when the page opens" means *starts on load where the browser
-permits it, and otherwise on the visitor's first click, key or scroll*. Unmuted autoplay is
-blocked until the visitor has engaged with the origin
-([Chrome's autoplay policy](https://developer.chrome.com/blog/autoplay)), so `initShipSong()`
-in [assets/js/main.js](assets/js/main.js) walks a ladder:
-
-1. `localStorage.shipSong === 'off'` → stay silent. The choice is sticky across visits.
-2. Try `play()` on load. This succeeds on a repeat visit or a high-engagement browser.
-3. On `NotAllowedError`, ring the dial and arm a one-shot listener for `pointerdown`,
-   `keydown`, `touchstart`, `wheel` and `scroll` — the first of them starts the song.
-4. The dial always plays / pauses on click, and `M` toggles from the keyboard.
-
-There is deliberately **no** click-to-enter curtain: the page has to be readable in one
-second by someone who never wanted sound.
-
-Volume ramps 0 → 0.42 over 2.5 s and fades out over 0.4 s. The song pauses when the tab is
-hidden and resumes where it left off, and ducks to 0.08 if the Autonix demo video is ever
-unmuted or taken fullscreen.
-
-**Weight.** The `<audio>` element carries `preload="none"`, so nothing is fetched until
-playback actually starts, and it offers two encodings:
-
-| file | codec | size | who gets it |
-|---|---|---|---|
-| `Ja-Cob.webm` | Opus 96 kbps VBR, 48 kHz stereo | **1.9 MB** | everything current |
-| `Ja-Cob.mp3` | MP3 193 kbps VBR | 3.8 MB | fallback for browsers without WebM audio |
-
-Only the first one a browser accepts is ever requested. Opus also carries a pre-skip value,
-so the loop seam is gapless — MP3's encoder padding always leaves a small gap at the wrap.
-
-The WebM was produced from the MP3 with:
-
-```
-ffmpeg -i assets/Ja-Cob.mp3 -vn -map 0:a:0 -map_metadata -1 \
-  -c:a libopus -b:a 96k -vbr on -compression_level 10 -application audio \
-  -ar 48000 -ac 2 -metadata title="Ja-Cob" -metadata artist="jacob_joseph_9966" \
-  -f webm assets/Ja-Cob.webm
-```
-
-`-map_metadata -1` drops 48 KB of ID3 tag and embedded cover art (the title and artist are
-then set back explicitly). 96 kbps rather than 64 because this is a lossy→lossy transcode and
-the extra headroom keeps the double encode clean; 64k would land near 1.3 MB if the size
-matters more than the margin. Measured before and after: −14.0 LUFS integrated, 7.6 LU range,
-identical either side, with true peak falling from −0.1 to −0.6 dBTP — the encode is faithful
-and nothing needed normalizing.
-
-### The reactive channel
-
-While the song plays, one `requestAnimationFrame` loop reads an `AnalyserNode` and writes
-exactly two custom properties on `:root` — `--swell` (bass) and `--shimmer` (upper mids).
-Both are *pulses above a running average*, not raw levels, so they read as a beat instead of
-a constant offset. CSS does everything else: the sea vignette breathes, the Jolly Roger
-scales a hair and glows, the Log Pose glass brightens, berry figures catch the light, and the
-dial's four bars move.
-
-Both sit at `0` whenever the page is silent, so every consumer collapses to exactly the value
-it had before the song existed. The loop cancels itself on pause, and never starts at all
-under `prefers-reduced-motion` or below 640 px — there the bars fall back to a CSS keyframe
-(`.no-analyser`). The graph is `source → analyser → gain → destination`, built only once the
-`AudioContext` is actually running, because routing a media element through a suspended
-context silences it; the gain node also gives a working fade on iOS, where
-`HTMLMediaElement.volume` is read-only.
-
-## Motion
-
-Beyond the reactive layer, four pieces — all of them off under `prefers-reduced-motion`:
-
-- The WANTED poster is **nailed up** on first paint: nails punch in, the sheet drops and
-  swings to rest on the same `-1.4deg / -26px` it has always sat at.
-- The hero name rises **letter by letter**. `initMotion()` splits the two `.kin` lines into
-  per-character spans; `initI18n()` rewrites those nodes on every language switch, so the
-  split re-runs on `langchange`. The `<h1>` keeps an `aria-label`, so a screen reader still
-  hears one word.
-- Revealed sections **stagger** their direct children (`--i` × 55 ms) instead of fading in
-  as one block.
-- Project cards carry a **lantern**: an accent glow that follows the cursor, painted by a
-  `::before` at `z-index: -1` so it washes the card surface and stays behind the text.
-- The chart itself **drifts** as you scroll — `body::before` rotates 4° on a
-  `scroll()` timeline, so it runs off the main thread with no JS. Browsers without
-  scroll-driven animations (stable Firefox, as of 152) simply keep the static overlay.
-
-Animations use `animation-fill-mode: backwards`, never `both`: a finished `both` animation
-keeps winning the cascade for the properties it touched, which would pin `transform` and
-block hover states like the card lift.
-
-## Internationalization
-
-Strings are keyed via `data-i18n="..."` attributes in the markup and resolved from
-the language files under `assets/i18n/` (`en.json`, `de.json`).
-
-The Tone Dial's state labels are three separate keys (`tone_dial_muted` / `tone_dial_hint` /
-`tone_dial_playing`), one per state, with CSS showing only the matching one. That keeps the
-wording declarative i18n and leaves `main.js` toggling classes rather than writing strings.
-The `aria-live` status region reads its announcement off whichever label is currently shown,
-so it follows the active language for free.
+Font: DINish (SIL Open Font License).
