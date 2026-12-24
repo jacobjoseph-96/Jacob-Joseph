@@ -205,14 +205,3 @@ addEventListener('resize', fit);
 new IntersectionObserver((entries, self) => entries.forEach((e) => {
   if (e.isIntersecting) { e.target.classList.add('gone'); self.disconnect(); }
 }), { threshold: 0.7 }).observe($('.exit'));
-
-/* Screenshots open large. */
-const zoom = $('#zoom');
-$$('.shot').forEach((button) => button.addEventListener('click', () => {
-  const small = $('img', button);
-  const large = $('img', zoom);
-  large.src = small.src;
-  large.alt = small.alt;
-  zoom.showModal();
-}));
-zoom.addEventListener('click', (e) => { if (e.target === zoom) zoom.close(); });
